@@ -4,6 +4,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { useRole } from '../contexts/RoleContext';
 import { useToast } from '../contexts/ToastContext';
 import { ExportBtn } from '../components/Buttons';
+import { BackupLuarCard } from '../components/BackupLuarCard';
 import {
   fetchManagementSummary, fetchBackups, createBackup, deleteBackup, downloadBackup, uploadRestore, cancelRestore, fetchStudents, fetchEmployees, fetchTransactions, exportXlsx,
   ApiError, type ManagementSummary, type BackupInfo,
@@ -66,9 +67,11 @@ export function Manajemen() {
       if (fileRef.current) fileRef.current.value = '';
       return;
     }
+    // Berkas dari backup luar (.enc) terkunci kata sandi.
+    const sandi = file.name.toLowerCase().endsWith('.enc') ? window.prompt('Kata sandi backup luar:') ?? '' : '';
     setBusy(true);
     try {
-      const msg = await uploadRestore(file);
+      const msg = await uploadRestore(file, sandi);
       showToast(msg);
       await muat();
     } catch (err) {
@@ -107,12 +110,14 @@ export function Manajemen() {
         ))}
       </div>
 
+      <BackupLuarCard />
+
       <div className="bg-dark-800 rounded-xl border border-gray-700/50 p-5 mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
           <h3 className="text-sm font-bold text-white">Backup &amp; Pulihkan Database</h3>
           <div className="flex flex-wrap gap-2">
             <button onClick={buatBackup} disabled={busy} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-medium disabled:opacity-50"><Database className="w-3.5 h-3.5" />Buat Backup Sekarang</button>
-            <input ref={fileRef} type="file" accept=".db" className="hidden" onChange={(e) => pilihRestore(e.target.files?.[0] ?? null)} />
+            <input ref={fileRef} type="file" accept=".db,.enc" className="hidden" onChange={(e) => pilihRestore(e.target.files?.[0] ?? null)} />
             <button onClick={() => fileRef.current?.click()} disabled={busy} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 text-xs font-medium disabled:opacity-50"><Upload className="w-3.5 h-3.5" />Pulihkan dari Berkas</button>
             <ExportBtn onClick={exportSemuaData} />
           </div>

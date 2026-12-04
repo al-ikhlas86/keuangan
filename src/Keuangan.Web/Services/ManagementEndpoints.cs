@@ -71,6 +71,34 @@ public static class ManagementEndpoints
             });
         });
 
+        // ---------------- Backup luar (terenkripsi, dititipkan ke server) ----------------
+        g.MapGet("/backup-awan", (BackupAwanService awan, Microsoft.Extensions.Options.IOptions<AppOptions> opsi) =>
+        {
+            var p = awan.Baca();
+            return Results.Ok(new
+            {
+                success = true,
+                data = new { aktif = opsi.Value.EffectiveSyncEnabled, adaSandi = p.Sandi.Length >= BackupAwanService.PanjangSandiMin, berhasilUtc = p.BerhasilUtc, dicobaUtc = p.DicobaUtc, galat = p.Galat },
+            });
+        });
+
+        g.MapPut("/backup-awan", async (SandiBackupRequest body, BackupAwanService awan, KeuanganDbContext db, ClaimsPrincipal user) =>
+        {
+            var sandi = body.Sandi ?? "";
+            if (sandi.Trim().Length < BackupAwanService.PanjangSandiMin)
+                return Results.BadRequest(new { success = false, message = $"Kata sandi minimal {BackupAwanService.PanjangSandiMin} karakter." });
+            awan.SimpanSandi(sandi);
+            AuditWriter.Add(db, user, "management", "set_backup_passphrase", "Database", null, null, null);
+            await db.SaveChangesAsync();
+            return Results.Ok(new { success = true });
+        });
+
+        g.MapPost("/backup-awan/kirim", async (BackupAwanService awan, CancellationToken ct) =>
+        {
+            var (berhasil, pesan) = await awan.KirimAsync(ct);
+            return Results.Json(new { success = berhasil, message = pesan }, statusCode: berhasil ? 200 : 400);
+        });
+
         g.MapGet("/backups", (IConfiguration cfg) =>
             Results.Ok(new { success = true, data = DatabaseFiles.ListBackups(DatabaseFiles.ResolveDbPath(cfg)) }));
 
@@ -122,12 +150,20 @@ public static class ManagementEndpoints
             var dbPath = DatabaseFiles.ResolveDbPath(cfg);
             if (dbPath is null) return Results.BadRequest(new { success = false, message = "Lokasi database tidak dikenali." });
             if (!http.HasFormContentType) return Results.BadRequest(new { success = false, message = "Kirim berkas backup (.db)." });
-            var file = (await http.ReadFormAsync()).Files.FirstOrDefault();
+            var form = await http.ReadFormAsync();
+            var file = form.Files.FirstOrDefault();
             if (file is null || file.Length == 0) return Results.BadRequest(new { success = false, message = "Berkas belum dipilih." });
 
             var pending = Path.Combine(Path.GetDirectoryName(dbPath)!, PendingName);
             var tmp = pending + ".tmp";
             await using (var fs = File.Create(tmp)) await file.CopyToAsync(fs);
+            // Berkas backup luar masih terkunci: dibuka dengan kata sandinya sebelum divalidasi.
+            var isi = await File.ReadAllBytesAsync(tmp);
+            if (BackupAwanService.Terenkripsi(isi))
+            {
+                try { await File.WriteAllBytesAsync(tmp, BackupAwanService.Buka(isi, form["sandi"].ToString())); }
+                catch (InvalidDataException ex) { File.Delete(tmp); return Results.BadRequest(new { success = false, message = ex.Message }); }
+            }
             var error = DatabaseFiles.ValidateBackup(tmp);
             if (error is not null) { File.Delete(tmp); return Results.BadRequest(new { success = false, message = error }); }
             File.Move(tmp, pending, overwrite: true);
@@ -146,6 +182,8 @@ public static class ManagementEndpoints
         });
     }
 }
+
+public record SandiBackupRequest(string? Sandi);
 
 public record BackupInfo(string Name, long Ukuran, DateTime Dibuat);
 

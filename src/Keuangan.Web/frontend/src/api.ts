@@ -53,9 +53,10 @@ async function apiRaw(url: string, options: RequestInit): Promise<Response> {
   return res;
 }
 
-async function apiUpload<T>(url: string, file: File): Promise<T> {
+async function apiUpload<T>(url: string, file: File, lain: Record<string, string> = {}): Promise<T> {
   const fd = new FormData();
   fd.append('file', file);
+  for (const [k, v] of Object.entries(lain)) fd.append(k, v);
   const res = await apiRaw(url, { method: 'POST', body: fd });
   const body = await res.json();
   if (body && typeof body === 'object' && 'success' in body && !body.success) throw new ApiError(body.message || 'Permintaan gagal.', res.status);
@@ -639,10 +640,14 @@ export async function downloadBackup(name: string) {
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
-export async function uploadRestore(file: File): Promise<string> {
-  const r = await apiUpload<{ message: string }>('/api/management/restore', file);
+export async function uploadRestore(file: File, sandi = ''): Promise<string> {
+  const r = await apiUpload<{ message: string }>('/api/management/restore', file, sandi ? { sandi } : {});
   return r.message;
 }
+export interface BackupAwanStatus { aktif: boolean; adaSandi: boolean; berhasilUtc: string | null; dicobaUtc: string | null; galat: string | null }
+export function fetchBackupAwan() { return apiFetch<BackupAwanStatus>('/api/management/backup-awan'); }
+export function simpanSandiBackup(sandi: string) { return apiFetch<null>('/api/management/backup-awan', { method: 'PUT', body: JSON.stringify({ sandi }) }); }
+export function kirimBackupAwan() { return apiFetch<null>('/api/management/backup-awan/kirim', { method: 'POST' }); }
 export function cancelRestore() { return apiFetch<null>('/api/management/restore', { method: 'DELETE' }); }
 
 export interface AuditLogItem {

@@ -68,6 +68,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection("AppSettings"));
 builder.Services.AddHttpClient<KeuanganSyncService>();
 builder.Services.AddHttpClient<KeuanganPushService>();
+builder.Services.AddHttpClient<BackupAwanService>();
+builder.Services.AddHostedService<BackupAwanHostedService>(); // salinan terenkripsi harian ke luar PC
 builder.Services.AddHostedService<KeuanganSyncHostedService>();
 builder.Services.AddHostedService<ServiceAutoUpdateHostedService>(); // update otomatis saat berjalan sbg Windows Service (tanpa buka aplikasi)
 

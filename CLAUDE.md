@@ -19,3 +19,7 @@ Repo PUBLIK: jangan menulis rahasia, token, atau detail infrastruktur di sini. K
 - **Jangan compile/publish lokal.** Cek kompilasi: `gh workflow run build.yml -R al-ikhlas86/keuangan`; rilis: tag `vX.Y.Z` setelah build uji hijau.
 - Clone lokal `D:\Keuangan` berriwayat lama: lakukan perubahan lewat clone bersih (`gh repo clone al-ikhlas86/keuangan`), fetch+rebase ke `origin/main` sebelum push/tag.
 - Pembatasan peran saat ini sebagian hanya di menu frontend, bukan di server; jangan menganggapnya sudah aman.
+
+## Simpan aman (2026-12-04)
+- `Services/SimpanAman.cs`: semua tulis `/api` = satu transaksi + `Idempotency-Key`. Endpoint yang butuh transaksi sendiri pakai `db.MulaiTransaksiAsync()`, jangan `BeginTransactionAsync` (gagal bersarang). Balasan gagal harus status >= 400 agar dibatalkan.
+- Frontend: semua tulis lewat `lib/kirimAman.ts` (apiFetch/apiRaw). Jalur yang dikecualikan server harus sama dengan `bolehUlang` di sana. Jangan panggil layanan jaringan di dalam permintaan tulis (menahan antrean tulis).

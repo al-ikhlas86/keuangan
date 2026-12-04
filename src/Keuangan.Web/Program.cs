@@ -88,6 +88,7 @@ using (var scope = app.Services.CreateScope())
 {
     var startupDb = scope.ServiceProvider.GetRequiredService<KeuanganDbContext>();
     startupDb.Database.Migrate();
+    SimpanAman.SiapkanTabelAsync(startupDb).GetAwaiter().GetResult();
     // Data awal penggajian (komponen gaji, template slip) - hanya kalau masih kosong.
     PayrollSeeder.SeedAsync(startupDb).GetAwaiter().GetResult();
 }
@@ -116,6 +117,8 @@ app.UseAuthentication();
 // principal sintetisnya yg dievaluasi RequireRole/[Authorize]).
 app.UseMiddleware<DeveloperModeMiddleware>();
 app.UseAuthorization();
+// Setelah otorisasi: semua penyimpanan utuh (satu transaksi) dan kiriman ulang tidak dicatat dua kali (Services/SimpanAman.cs).
+app.UseMiddleware<SimpanAman>();
 
 app.MapGet("/health", () => Results.Ok(new { success = true, service = "keuangan-web", version = VersionEndpoints.ServerVersion }));
 app.MapVersionEndpoints();

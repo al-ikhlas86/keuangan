@@ -5,6 +5,9 @@
 // JSON camelCase (default Microsoft.AspNetCore.Http.Json), BUKAN snake_case
 // gaya Django. Lihat DeveloperModeMiddleware.cs utk kenapa X-Dev-Role ada.
 import type { RoleKey } from './menus';
+import { kirim } from './lib/kirimAman';
+import { ApiError } from './lib/apiError';
+export { ApiError };
 
 let currentDevRole: RoleKey | null = null;
 // Dipanggil AuthContext/RoleProvider tiap role dropdown mode developer
@@ -14,22 +17,13 @@ export function setDevRole(role: RoleKey | null) {
   currentDevRole = role;
 }
 
-export class ApiError extends Error {
-  status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
-  }
-}
-
 interface ApiEnvelope<T> { success: boolean; data?: T; message?: string }
 
 export async function apiFetch<T = unknown>(url: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(options.headers as Record<string, string> | undefined) };
   if (currentDevRole) headers['X-Dev-Role'] = currentDevRole;
 
-  const res = await fetch(url, { credentials: 'include', ...options, headers });
-  const text = await res.text();
+  const { res, text } = await kirim(url, { ...options, headers }, async (r) => ({ res: r, text: await r.text() }));
   let body: ApiEnvelope<T> | null = null;
   if (text) {
     try { body = JSON.parse(text); } catch { /* balasan bukan JSON (mis. 401 polos tanpa body) */ }
@@ -50,7 +44,7 @@ export async function apiFetch<T = unknown>(url: string, options: RequestInit = 
 async function apiRaw(url: string, options: RequestInit): Promise<Response> {
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) };
   if (currentDevRole) headers['X-Dev-Role'] = currentDevRole;
-  const res = await fetch(url, { credentials: 'include', ...options, headers });
+  const res = await kirim(url, { ...options, headers }, async (r) => r);
   if (!res.ok) {
     let pesan = `HTTP ${res.status}`;
     try { const b = await res.json(); if (b?.message) pesan = b.message; } catch { /* bukan JSON */ }

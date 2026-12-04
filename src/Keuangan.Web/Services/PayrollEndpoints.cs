@@ -323,7 +323,7 @@ public static class PayrollEndpoints
             int paidCount = 0, skipped = 0;
             decimal totalPaid = 0;
 
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             foreach (var item in items)
             {
                 var net = NetOf(item);
@@ -415,7 +415,7 @@ public static class PayrollEndpoints
                 if (!PayrollValues.ListKelompok.Contains(kel)) return Bad("Filter kelompok Pajak/BPJS tidak valid.");
                 line.ListCategory = cat; line.ListSlipSection = sec; line.ListKelompokPajakBpjs = kel;
             }
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             db.PayslipTemplateLines.Add(line);
             await db.SaveChangesAsync();
             var err = await ApplyBindingsAsync(db, line, body);
@@ -430,7 +430,7 @@ public static class PayrollEndpoints
         {
             var line = await db.PayslipTemplateLines.FirstOrDefaultAsync(x => x.Id == id);
             if (line is null) return Results.NotFound(new { success = false, message = "Baris tidak ditemukan." });
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             if (Has(body, "label")) line.Label = Str(body, "label")?.Trim() ?? "";
             if (Has(body, "urutan"))
             {

@@ -46,7 +46,7 @@ public static class ValidationEndpoints
             var date = req.PaymentDate;
             var desc = string.IsNullOrWhiteSpace(req.Description) ? "Setoran saldo siswa" : req.Description.Trim();
             var uid = int.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var u) && u > 0 ? u : (int?)null;
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             var tx = new FinancialTransaction
             {
                 TxCode = await docNum.NextAsync(DocType.TRX, date), TxDate = date, Description = desc, TxType = TxType.Masuk,
@@ -130,7 +130,7 @@ public static class ValidationEndpoints
             }
 
             var today = DateOnly.FromDateTime(DateTime.Now);
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             foreach (var item in proposal.Items)
             {
                 db.Payments.Add(new Payment
@@ -188,7 +188,7 @@ public static class ValidationEndpoints
             if (string.IsNullOrWhiteSpace(req.Reason)) return Bad("Alasan wajib diisi.");
             if (req.PeriodLabels is null || req.PeriodLabels.Count == 0) return Bad("Minimal 1 periode yang diusulkan wajib diisi.");
 
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             var tagihanList = new List<Tagihan>();
             foreach (var raw in req.PeriodLabels.Select(p => (p ?? "").Trim()).Distinct())
             {
@@ -228,7 +228,7 @@ public static class ValidationEndpoints
 
             var today = DateOnly.FromDateTime(DateTime.Now);
             var dibebaskan = 0;
-            await using var dbTx = await db.Database.BeginTransactionAsync();
+            await using var dbTx = await db.MulaiTransaksiAsync();
             foreach (var item in proposal.Items)
             {
                 var t = item.Tagihan;

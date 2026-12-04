@@ -198,6 +198,10 @@ public class ServiceAutoUpdateHostedService(IConfiguration config, ILogger<Servi
         var scriptPath = Path.Combine(_updateRoot, "apply-update.ps1");
         File.WriteAllText(scriptPath, BuatSkrip(installDir, staging, remote.ToString(), PortLayanan()), new UTF8Encoding(true));
         Catat($"Menjalankan skrip pembaruan ke {remote} (layanan akan berhenti sebentar).");
+        // Jangan memutus orang yang sedang bekerja: tunggu 5 menit tanpa penyimpanan (paling lama 1 jam, lalu tetap dipasang; klien mengulang sendiri).
+        var batasTunggu = DateTime.UtcNow.AddHours(1);
+        while (SimpanAman.SejakSimpanTerakhir() < TimeSpan.FromMinutes(5) && DateTime.UtcNow < batasTunggu)
+            await Task.Delay(TimeSpan.FromMinutes(1), ct);
         JalankanTerpisah(scriptPath);
         return true;
     }

@@ -12,7 +12,7 @@ interface WebView2Bridge {
 }
 const jembatan = (): WebView2Bridge | undefined => (window as unknown as { chrome?: { webview?: WebView2Bridge } }).chrome?.webview;
 
-interface StatusLokal { autoRestart: boolean; versiSiap: string | null }
+interface StatusLokal { autoRestart: boolean; versiSiap: string | null; bisaCek: boolean; pesan: string }
 
 export function PembaruanCard({ adminServer }: { adminServer: boolean }) {
   const [lokal, setLokal] = useState<StatusLokal | null>(null);
@@ -24,8 +24,8 @@ export function PembaruanCard({ adminServer }: { adminServer: boolean }) {
     const b = jembatan();
     if (!b) return;
     const saat = (e: { data: unknown }) => {
-      const d = e.data as { type?: string; autoRestart?: boolean; versiSiap?: string | null } | null;
-      if (d?.type === 'update-status') setLokal({ autoRestart: !!d.autoRestart, versiSiap: d.versiSiap ?? null });
+      const d = e.data as { type?: string; autoRestart?: boolean; versiSiap?: string | null; bisaCek?: boolean; pesan?: string } | null;
+      if (d?.type === 'update-status') setLokal({ autoRestart: !!d.autoRestart, versiSiap: d.versiSiap ?? null, bisaCek: !!d.bisaCek, pesan: d.pesan ?? '' });
     };
     b.addEventListener('message', saat);
     b.postMessage({ type: 'update-ambil' });
@@ -57,6 +57,15 @@ export function PembaruanCard({ adminServer }: { adminServer: boolean }) {
             </span>
           </label>
           {!ada && <p className="text-gray-500 mt-1">Tersedia di aplikasi Keuangan desktop.</p>}
+          {lokal?.bisaCek && (
+            <div className="mt-2">
+              <button type="button" className="rounded-lg border border-gray-600 px-3 py-1.5 font-semibold text-gray-300"
+                onClick={() => { setLokal({ ...lokal, pesan: 'Mengecek pembaruan...' }); jembatan()?.postMessage({ type: 'update-cek' }); }}>
+                Cek pembaruan
+              </button>
+              {lokal.pesan && <p role="status" className="text-gray-500 mt-1">{lokal.pesan}</p>}
+            </div>
+          )}
           {lokal?.versiSiap && (
             <button type="button" onClick={() => jembatan()?.postMessage({ type: 'update-mulai-ulang' })} className="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white">
               Mulai ulang sekarang untuk memasang v{lokal.versiSiap.split('.').slice(0, 3).join('.')}

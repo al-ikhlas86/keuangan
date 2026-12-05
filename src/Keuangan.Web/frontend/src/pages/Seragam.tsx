@@ -86,6 +86,8 @@ export function Seragam() {
   const [pesanan, setPesanan] = useState<DataPesanan | null>(null);
   const [formProduk, setFormProduk] = useState<Produk | 'baru' | null>(null);
   const [proses, setProses] = useState<Pesanan | 'langsung' | null>(null);
+  const [restok, setRestok] = useState<Produk | null>(null);
+  const [arsip, setArsip] = useState(false);
 
   const muat = useCallback(async () => {
     try {
@@ -108,6 +110,13 @@ export function Seragam() {
     catch (e) { showToast(pesanGalat(e, 'Gagal menyimpan.'), 'error'); }
     await muat();
   };
+
+  // Arsip = tidak dijual lagi (tampil=false): hilang dari aplikasi orang tua, riwayat pesanan dan tagihan tetap ada, bisa diaktifkan lagi.
+  const diarsip = produk?.produk.filter((p) => !p.tampil).length ?? 0;
+  const daftar = produk?.produk.filter((p) => p.tampil !== arsip) ?? [];
+  const aturArsip = (p: Produk, tampil: boolean) =>
+    jalankan(() => apiFetch(`/api/seragam/produk/${p.id}`, { method: 'PUT', body: JSON.stringify(isiProduk(p, { tampil })) }),
+      tampil ? 'Produk aktif lagi dan tampil di aplikasi orang tua.' : 'Produk diarsipkan.');
 
   const menunggu = pesanan?.pesanan.filter((p) => p.status === 'menunggu').length ?? 0;
 
@@ -146,10 +155,15 @@ export function Seragam() {
 
       {tab === 'produk' && produk && (
         <div className="space-y-3">
-          <button type="button" onClick={() => setFormProduk('baru')} className={`${UTAMA} flex items-center gap-1.5`}><Plus className="w-3.5 h-3.5" />Tambah produk</button>
-          {produk.produk.length === 0 && <p className={`${KARTU} text-xs text-gray-400`}>Belum ada produk seragam.</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setFormProduk('baru')} className={`${UTAMA} flex items-center gap-1.5`}><Plus className="w-3.5 h-3.5" />Tambah produk</button>
+            <div className="flex-1" />
+            <button type="button" onClick={() => setArsip(false)} className={arsip ? KEDUA : UTAMA}>Dijual</button>
+            <button type="button" onClick={() => setArsip(true)} className={arsip ? UTAMA : KEDUA}>Arsip{diarsip ? ` (${diarsip})` : ''}</button>
+          </div>
+          {daftar.length === 0 && <p className={`${KARTU} text-xs text-gray-400`}>{arsip ? 'Arsip kosong.' : 'Belum ada produk seragam.'}</p>}
           <div className="grid gap-3 md:grid-cols-2">
-            {produk.produk.map((p) => (
+            {daftar.map((p) => (
               <div key={p.id} className={KARTU}>
                 <div className="flex gap-3">
                   <div className="w-20 h-20 shrink-0 rounded-lg bg-dark-900 flex items-center justify-center overflow-hidden">
@@ -158,9 +172,11 @@ export function Seragam() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white">{p.nama}</p>
                     <p className="text-[11px] text-gray-500">{p.kategori} · {p.katalog ?? 'Semua katalog'}</p>
-                    {!p.tampil && <span className="text-[10px] px-2 py-0.5 rounded bg-gray-500/20 text-gray-400">Disembunyikan</span>}
-                    <div className="mt-2 flex gap-2">
+                    {!p.tampil && <span className="text-[10px] px-2 py-0.5 rounded bg-gray-500/20 text-gray-400">Diarsipkan · tidak tampil di orang tua</span>}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {p.tampil && <button type="button" onClick={() => setRestok(p)} className={UTAMA}>Restok</button>}
                       <button type="button" onClick={() => setFormProduk(p)} className={KEDUA}>Ubah</button>
+                      <button type="button" onClick={() => aturArsip(p, !p.tampil)} className={KEDUA}>{p.tampil ? 'Arsipkan' : 'Aktifkan lagi'}</button>
                       <button type="button" className={`${TOMBOL} text-red-400`}
                         onClick={() => { if (window.confirm(`Hapus ${p.nama}? Riwayat penjualan tetap tersimpan.`)) jalankan(() => apiFetch(`/api/seragam/produk/${p.id}`, { method: 'DELETE' }), 'Produk dihapus.'); }}>
                         Hapus
@@ -198,6 +214,7 @@ export function Seragam() {
           onSelesai={() => { setFormProduk(null); muat(); }}
         />
       )}
+      {restok && <FormRestok produk={restok} onTutup={() => setRestok(null)} onSelesai={() => { setRestok(null); muat(); }} />}
       {proses && produk && (
         <FormProses
           pesanan={proses === 'langsung' ? null : proses}
@@ -207,6 +224,57 @@ export function Seragam() {
         />
       )}
     </div>
+  );
+}
+
+const isiProduk = (p: Produk, ubah: { tampil?: boolean; tambah?: Record<number, number> }) => ({
+  nama: p.nama, kategori: p.kategori, deskripsi: p.deskripsi ?? '', katalog: p.katalog, tampil: ubah.tampil ?? p.tampil,
+  ukuran: p.ukuran.map((u) => ({ id: u.id, label: u.label, harga: u.harga, stok: u.stok + (ubah.tambah?.[u.id] ?? 0), detail: u.detail })),
+});
+
+function FormRestok({ produk, onTutup, onSelesai }: { produk: Produk; onTutup: () => void; onSelesai: () => void }) {
+  const { showToast } = useToast();
+  const [tambah, setTambah] = useState<Record<number, string>>({});
+  const [sibuk, setSibuk] = useState(false);
+  const angka = (id: number) => Math.max(0, Math.floor(Number(tambah[id]) || 0));
+
+  const simpan = async () => {
+    if (!produk.ukuran.some((u) => angka(u.id) > 0)) { showToast('Isi jumlah barang yang masuk.', 'error'); return; }
+    setSibuk(true);
+    try {
+      // Stok dibaca ulang tepat sebelum disimpan: penjualan selagi jendela ini terbuka tidak tertimpa.
+      const baru = (await apiFetch<DataProduk>('/api/seragam/produk')).produk.find((p) => p.id === produk.id);
+      if (!baru) throw new Error('Produk sudah tidak ada.');
+      const peta = Object.fromEntries(baru.ukuran.map((u) => [u.id, angka(u.id)]));
+      await apiFetch(`/api/seragam/produk/${baru.id}`, { method: 'PUT', body: JSON.stringify(isiProduk(baru, { tambah: peta })) });
+      showToast('Stok ditambahkan.');
+      onSelesai();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Gagal menyimpan.', 'error');
+      setSibuk(false);
+    }
+  };
+
+  return (
+    <Jendela judul={`Restok ${produk.nama}`} onTutup={onTutup}>
+      <table className="w-full text-xs">
+        <thead><tr className="text-gray-500 text-left"><th>Ukuran</th><th>Stok sekarang</th><th>Barang masuk</th><th className="text-right">Stok jadi</th></tr></thead>
+        <tbody>
+          {produk.ukuran.map((u) => (
+            <tr key={u.id} className="border-t border-gray-700/30 text-gray-300">
+              <td className="py-1.5">{u.label}</td>
+              <td>{u.stok}</td>
+              <td><input type="number" min={0} value={tambah[u.id] ?? ''} placeholder="0" onChange={(e) => setTambah((l) => ({ ...l, [u.id]: e.target.value }))} className={`${ISIAN} w-24`} aria-label={`Barang masuk ukuran ${u.label}`} /></td>
+              <td className="text-right font-semibold text-white">{u.stok + angka(u.id)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="flex justify-end gap-2 mt-3">
+        <button type="button" onClick={onTutup} className={KEDUA}>Batal</button>
+        <button type="button" onClick={simpan} disabled={sibuk} className={UTAMA}>Tambahkan stok</button>
+      </div>
+    </Jendela>
   );
 }
 
@@ -395,10 +463,12 @@ function FormProduk({ awal, katalog, onTutup, onSelesai }: { awal: Produk | null
             <option value="">Semua katalog</option>
             {[...new Set([...katalog, ...(kat ? [kat] : [])])].map((k) => <option key={k} value={k}>Hanya {k}</option>)}
           </select>
-          <input type="file" accept="image/*" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} className="text-xs text-gray-400" aria-label="Foto produk" />
+          <label className="block text-xs text-gray-300">Foto produk (gambar, opsional){awal?.fotoNama ? ' · pilih file untuk mengganti' : ''}
+            <input type="file" accept="image/*" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} className="block mt-1 text-xs text-gray-400" />
+          </label>
         </div>
         <textarea value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)} placeholder="Deskripsi (opsional)" maxLength={600} rows={2} className={ISIAN} />
-        <label className="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" checked={tampil} onChange={(e) => setTampil(e.target.checked)} />Tampilkan ke orang tua</label>
+        <label className="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" checked={tampil} onChange={(e) => setTampil(e.target.checked)} />Tampilkan ke orang tua (hilangkan centang = diarsipkan)</label>
 
         <div className="overflow-x-auto">
           <table className="text-xs w-full">
@@ -409,6 +479,10 @@ function FormProduk({ awal, katalog, onTutup, onSelesai }: { awal: Produk | null
                   <th key={i} className="pr-2">
                     <input value={k} onChange={(e) => setKolom((l) => l.map((x, n) => (n === i ? e.target.value : x)))} maxLength={30} className={`${ISIAN} w-28`} aria-label="Nama ukuran badan" />
                     <span className="text-[10px] text-gray-500">cm</span>
+                    <button type="button" aria-label={`Hapus kolom ${k || i + 1}`} title="Hapus kolom ini" className="ml-2 align-middle text-gray-500 hover:text-red-400"
+                      onClick={() => { setKolom((l) => l.filter((_, n) => n !== i)); setBaris((l) => l.map((b) => ({ ...b, cm: b.cm.filter((_, n) => n !== i) }))); }}>
+                      <Trash2 className="w-3.5 h-3.5 inline" />
+                    </button>
                   </th>
                 ))}
                 <th />

@@ -13,6 +13,7 @@ export function SyncStatusBanner() {
   const [s, setS] = useState<SyncStatusDto | null>(null);
   const [sibuk, setSibuk] = useState(false);
   const [pesanContoh, setPesanContoh] = useState('');
+  const [jumlah, setJumlah] = useState(14);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,7 +31,7 @@ export function SyncStatusBanner() {
     const isi = async () => {
       setSibuk(true); setPesanContoh('');
       try {
-        const r = await isiDataContoh();
+        const r = await isiDataContoh(jumlah);
         setPesanContoh(`Data contoh siap: +${r.siswaBaru} siswa, +${r.pegawaiBaru} pegawai. Muat ulang halaman untuk melihatnya.`);
       } catch { setPesanContoh('Gagal mengisi data contoh.'); }
       setSibuk(false);
@@ -38,10 +39,13 @@ export function SyncStatusBanner() {
     return (
       <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
         <span className="font-semibold">MODE DEVELOPER (SANDBOX)</span>
-        {' · '}data di sini terpisah dari data asli dan tidak terhubung ke server sekolah. Ganti ke mode Server (lewat "Ganti Pengaturan Jaringan") untuk memakai data sungguhan.
+        {' · '}data di sini palsu, terpisah dari data asli, dan tidak terhubung ke server sekolah.
         <div className="mt-2 flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1.5">Jumlah siswa
+            <input type="number" min={1} max={5000} value={jumlah} onChange={(e) => setJumlah(Number(e.target.value) || 14)} className="w-20 rounded border border-amber-500/50 bg-transparent px-2 py-1" />
+          </label>
           <button type="button" disabled={sibuk} onClick={isi} className="rounded-lg border border-amber-500/50 px-2.5 py-1 font-semibold hover:bg-amber-500/20 disabled:opacity-50">
-            {sibuk ? 'Mengisi…' : 'Isi data contoh (siswa & pegawai palsu)'}
+            {sibuk ? 'Mengisi…' : 'Isi data contoh (siswa, pegawai, seragam)'}
           </button>
           {s.students === 0 && s.employees === 0 && <span className="opacity-90">Sandbox masih kosong - isi data contoh dulu supaya menu bisa dicoba.</span>}
           {pesanContoh && <span>{pesanContoh}</span>}

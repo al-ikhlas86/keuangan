@@ -5,6 +5,7 @@ import { DEFAULT_FOUNDATION_NAME, DEFAULT_FOUNDATION_ADDRESS } from '../lib/cons
 import { fetchVersionInfo, type VersionInfoDto } from '../api';
 import { PayrollSettingsCard } from '../components/PayrollSettingsCard';
 import { PembaruanCard } from '../components/PembaruanCard';
+import { SandboxCard } from '../components/SandboxCard';
 import { useRole } from '../contexts/RoleContext';
 
 // Disederhanakan total Fase 1: Info Yayasan (nama/alamat) tetap statis dari
@@ -79,6 +80,8 @@ export function Pengaturan() {
       </div>
 
       <PembaruanCard adminServer={role === 'AdminManager' && mode === 'server'} />
+
+      {role === 'AdminManager' && mode !== 'developer' && <SandboxCard />}
 
       <div className="bg-dark-800 rounded-xl border border-gray-700/50 p-5">
         <h3 className="text-sm font-bold text-white mb-4">{tt('heading.informasiYayasan')}</h3>

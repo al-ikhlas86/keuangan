@@ -38,6 +38,7 @@ import { Cetak } from './Cetak';
 import { Kwitansi } from './Kwitansi';
 import { KelolaPengguna } from './KelolaPengguna';
 import { BaganAkun } from './BaganAkun';
+import { Seragam } from './Seragam';
 
 // Fase 1 saja - lihat menus.ts utk daftar halaman yang memang ada menunya.
 // Modul Pegawai/Penggajian/Pajak-BPJS/Rekonsiliasi Bank/Approval DITUNDA,
@@ -97,6 +98,7 @@ export function PageRouter() {
   if (page === 'cetak_akuntansi') return <Cetak role="akuntansi" />;
   if (page === 'kelola_pengguna') return <KelolaPengguna />;
   if (page === 'bagan_akun') return <BaganAkun />;
+  if (page === 'seragam') return <Seragam />;
 
   return <Dashboard />;
 }

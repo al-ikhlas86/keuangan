@@ -1105,6 +1105,184 @@ namespace Keuangan.Data.Migrations
                     b.ToTable("SalarySlips");
                 });
 
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamProduk", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Deskripsi")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FotoNama")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Katalog")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kategori")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Nama")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Tampil")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kode")
+                        .IsUnique();
+
+                    b.ToTable("SeragamProduk");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamUkuran", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DetailJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Harga")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ProdukId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Stok")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Urutan")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kode")
+                        .IsUnique();
+
+                    b.HasIndex("ProdukId");
+
+                    b.ToTable("SeragamUkuran");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamPesanan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Catatan")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("DariAplikasi")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("DibuatAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DiprosesAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Disembunyikan")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("KedaluwarsaAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kelas")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NamaSiswa")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PerluDikirim")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("StudentHubId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TagihanId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kode")
+                        .IsUnique();
+
+                    b.HasIndex("TagihanId");
+
+                    b.ToTable("SeragamPesanan");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamPesananItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Harga")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Jumlah")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NamaProduk")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PesananId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Ukuran")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UkuranKode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PesananId");
+
+                    b.ToTable("SeragamPesananItem");
+                });
+
             modelBuilder.Entity("Keuangan.Data.Entities.Student", b =>
                 {
                     b.Property<int>("Id")
@@ -1710,6 +1888,38 @@ namespace Keuangan.Data.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamPesanan", b =>
+                {
+                    b.HasOne("Keuangan.Data.Entities.Tagihan", "Tagihan")
+                        .WithMany()
+                        .HasForeignKey("TagihanId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Tagihan");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamPesananItem", b =>
+                {
+                    b.HasOne("Keuangan.Data.Entities.SeragamPesanan", "Pesanan")
+                        .WithMany("Item")
+                        .HasForeignKey("PesananId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pesanan");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamUkuran", b =>
+                {
+                    b.HasOne("Keuangan.Data.Entities.SeragamProduk", "Produk")
+                        .WithMany("Ukuran")
+                        .HasForeignKey("ProdukId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Produk");
+                });
+
             modelBuilder.Entity("Keuangan.Data.Entities.StudentVirtualAccount", b =>
                 {
                     b.HasOne("Keuangan.Data.Entities.Student", "Student")
@@ -1803,6 +2013,16 @@ namespace Keuangan.Data.Migrations
                     b.Navigation("ComponentBindings");
 
                     b.Navigation("SumBindings");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamPesanan", b =>
+                {
+                    b.Navigation("Item");
+                });
+
+            modelBuilder.Entity("Keuangan.Data.Entities.SeragamProduk", b =>
+                {
+                    b.Navigation("Ukuran");
                 });
 
             modelBuilder.Entity("Keuangan.Data.Entities.Student", b =>

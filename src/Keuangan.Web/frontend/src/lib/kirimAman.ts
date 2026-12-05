@@ -13,6 +13,7 @@ export const PESAN_BELUM_PASTI =
 function sidik(url: string, o: RequestInit): string {
   const b = o.body;
   let isi = typeof b === 'string' ? b : '';
+  if (typeof Blob !== 'undefined' && b instanceof Blob) isi = `berkas=${b.size}`;
   if (typeof FormData !== 'undefined' && b instanceof FormData) {
     isi = [...b.entries()].map(([k, v]) => (typeof v === 'string' ? `${k}=${v}` : `${k}=${v.name}:${v.size}:${v.lastModified}`)).join('&');
   }

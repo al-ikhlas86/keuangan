@@ -20,7 +20,10 @@ public sealed class ServerProcessManager : IDisposable
     private Process? _process;
     private bool _intentionalStop;
     private StreamWriter? _logWriter;
-    private readonly LauncherConfig _config = LauncherConfig.Load();
+    private readonly LauncherConfig _config;
+
+    // config khusus = jendela sandbox (SandboxWindow): mode developer di samping server asli, tanpa menyentuh appsettings.json.
+    public ServerProcessManager(LauncherConfig? config = null) => _config = config ?? LauncherConfig.Load();
 
     public int Port { get; private set; }
 
@@ -100,6 +103,8 @@ public sealed class ServerProcessManager : IDisposable
         psi.EnvironmentVariables["ASPNETCORE_ENVIRONMENT"] = "Production";
         psi.EnvironmentVariables["ConnectionStrings__Keuangan"] = connectionString;
         psi.EnvironmentVariables["AppSettings__Mode"] = _config.Mode;
+        // Sandbox tidak pernah menarik, mengirim, atau mendaftar ke server sekolah, apa pun isi berkas pengaturan di PC ini.
+        if (_config.Mode == "developer") psi.EnvironmentVariables["AppSettings__SyncEnabled"] = "false";
         if (!string.IsNullOrEmpty(webviewApiUrl)) psi.EnvironmentVariables["AppSettings__WebviewApiUrl"] = webviewApiUrl;
         if (!string.IsNullOrEmpty(installationLabel)) psi.EnvironmentVariables["AppSettings__InstallationLabel"] = installationLabel;
 

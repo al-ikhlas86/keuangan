@@ -129,7 +129,7 @@ public partial class MainWindow : Window
         {
             var notif = new NotifUpdateWindow("Keuangan", versi.Split('.').Length >= 3 ? string.Join('.', versi.Split('.').Take(3)) : versi,
                 PengaturanUpdateLokal.AutoRestart, WindowsServiceHelper.IsInstalled()) { Owner = this };
-            notif.MulaiUlang += () => selesai.TrySetResult(UpdateChecker.TerapkanSekarang(_server));
+            notif.MulaiUlang += () => { SandboxWindow.Tutup(); selesai.TrySetResult(UpdateChecker.TerapkanSekarang(_server)); };
             notif.Nanti += () => selesai.TrySetResult(false);
             notif.Show();
         });
@@ -161,7 +161,13 @@ public partial class MainWindow : Window
                     BangunkanCek();
                     break;
                 case "update-mulai-ulang":
-                    if (UpdateChecker.VersiSiap() is not null) UpdateChecker.TerapkanSekarang(_server);
+                    if (UpdateChecker.VersiSiap() is not null) { SandboxWindow.Tutup(); UpdateChecker.TerapkanSekarang(_server); }
+                    break;
+                case "sandbox-buka":
+                    Dispatcher.BeginInvoke(() => SandboxWindow.Buka(this));
+                    break;
+                case "sandbox-kosongkan":
+                    Dispatcher.BeginInvoke(() => SandboxWindow.Kosongkan(this));
                     break;
             }
         }
@@ -249,6 +255,7 @@ public partial class MainWindow : Window
         // BUKAN trik minimize-ke-tray).
         _closingIntentionally = true;
         _ctsPembaruan.Cancel();
+        SandboxWindow.Tutup(); // proses sandbox memegang berkas web\: harus mati sebelum pembaruan menimpanya
         _server.StopIntentionally();
         Application.Current.Shutdown();
     }
@@ -261,6 +268,7 @@ public partial class MainWindow : Window
         if (selesai != true) return;
 
         _closingIntentionally = true;
+        SandboxWindow.Tutup();
         _server.StopIntentionally();
         Process.Start(Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule!.FileName!);
         Application.Current.Shutdown();

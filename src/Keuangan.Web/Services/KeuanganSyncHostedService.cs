@@ -32,6 +32,15 @@ public class KeuanganSyncHostedService(IServiceScopeFactory scopeFactory, ILogge
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex) { logger.LogError(ex, "Push keuangan: siklus gagal tak terduga - lanjut ke siklus berikutnya."); }
+
+            // Seragam: kirim katalog/stok, tarik pesanan orang tua (SeragamSyncService).
+            try
+            {
+                using var scope = scopeFactory.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<SeragamSyncService>().RunAsync(stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            catch (Exception ex) { logger.LogError(ex, "Sinkron seragam: siklus gagal tak terduga - lanjut ke siklus berikutnya."); }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 }

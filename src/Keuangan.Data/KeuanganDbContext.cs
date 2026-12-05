@@ -40,6 +40,10 @@ public class KeuanganDbContext(DbContextOptions<KeuanganDbContext> options) : Db
     public DbSet<RecurringBillingRun> RecurringBillingRuns => Set<RecurringBillingRun>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<SeragamProduk> SeragamProduk => Set<SeragamProduk>();
+    public DbSet<SeragamUkuran> SeragamUkuran => Set<SeragamUkuran>();
+    public DbSet<SeragamPesanan> SeragamPesanan => Set<SeragamPesanan>();
+    public DbSet<SeragamPesananItem> SeragamPesananItem => Set<SeragamPesananItem>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -174,6 +178,16 @@ public class KeuanganDbContext(DbContextOptions<KeuanganDbContext> options) : Db
         b.Entity<AuditLog>().HasIndex(a => a.AuditCode).IsUnique();
         b.Entity<AuditLog>()
             .HasOne(a => a.ActorUser).WithMany().HasForeignKey(a => a.ActorUserId).OnDelete(DeleteBehavior.SetNull);
+
+        // --- Seragam ---
+        b.Entity<SeragamProduk>().HasIndex(p => p.Kode).IsUnique();
+        b.Entity<SeragamUkuran>().HasIndex(u => u.Kode).IsUnique();
+        b.Entity<SeragamUkuran>().Property(u => u.Harga).HasPrecision(14, 2);
+        b.Entity<SeragamUkuran>().HasOne(u => u.Produk).WithMany(p => p.Ukuran).HasForeignKey(u => u.ProdukId).OnDelete(DeleteBehavior.Cascade);
+        b.Entity<SeragamPesanan>().HasIndex(p => p.Kode).IsUnique();
+        b.Entity<SeragamPesanan>().HasOne(p => p.Tagihan).WithMany().HasForeignKey(p => p.TagihanId).OnDelete(DeleteBehavior.SetNull);
+        b.Entity<SeragamPesananItem>().Property(i => i.Harga).HasPrecision(14, 2);
+        b.Entity<SeragamPesananItem>().HasOne(i => i.Pesanan).WithMany(p => p.Item).HasForeignKey(i => i.PesananId).OnDelete(DeleteBehavior.Cascade);
 
         // --- SystemSetting ---
         b.Entity<SystemSetting>().HasKey(s => s.SettingKey);

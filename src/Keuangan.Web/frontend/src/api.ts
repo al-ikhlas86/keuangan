@@ -205,8 +205,8 @@ export function fetchSyncStatus() {
   return apiFetch<SyncStatusDto>('/api/sync/status');
 }
 // Hanya ada di mode developer (sandbox): isi siswa/pegawai PALSU supaya menu bisa dicoba.
-export function isiDataContoh() {
-  return apiFetch<{ siswaBaru: number; pegawaiBaru: number }>('/api/dev/sample-data', { method: 'POST' });
+export function isiDataContoh(jumlah = 14) {
+  return apiFetch<{ siswaBaru: number; pegawaiBaru: number }>(`/api/dev/sample-data?jumlah=${jumlah}`, { method: 'POST' });
 }
 
 export interface StudentVaDto { id: number; vaNumber: string; label: string; isActive: boolean }

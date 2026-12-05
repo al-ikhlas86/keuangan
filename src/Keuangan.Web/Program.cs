@@ -76,6 +76,8 @@ builder.Services.AddHostedService<ServiceAutoUpdateHostedService>(); // update o
 builder.Services.AddScoped<DocumentNumberService>();
 builder.Services.AddScoped<TagihanService>();
 builder.Services.AddScoped<CalonSiswaService>();
+builder.Services.AddScoped<SeragamService>();
+builder.Services.AddHttpClient<SeragamSyncService>();
 
 var app = builder.Build();
 
@@ -143,6 +145,7 @@ app.MapTransactionsEndpoints();
 app.MapTagihanEndpoints();
 app.MapPaymentsEndpoints();
 app.MapPeriodsEndpoints();
+app.MapSeragamEndpoints();
 app.MapCashRecapEndpoints();
 
 app.Run();
